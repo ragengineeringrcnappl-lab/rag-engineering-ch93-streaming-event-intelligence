@@ -1,0 +1,11 @@
+{
+  "_comment": "SYNTHETIC demo principals. Secrets are demo-only and must be replaced by Key Vault secrets outside local runs.",
+  "principals": [
+    {"principal_id": "vehicle-gateway", "kind": "producer", "secret": "demo-vg-secret-93", "allowed_event_types": ["vehicle.telemetry"]},
+    {"principal_id": "ops-control-center", "kind": "producer", "secret": "demo-ops-secret-93", "allowed_event_types": ["incident.notice", "incident.correction", "service.bulletin"]},
+    {"principal_id": "maintenance-cmms", "kind": "producer", "secret": "demo-cmms-secret-93", "allowed_event_types": ["maintenance.event"]},
+    {"principal_id": "rogue-feed", "kind": "producer", "secret": "demo-rogue-secret-93", "allowed_event_types": ["vehicle.telemetry"]},
+    {"principal_id": "retired-sensor", "kind": "producer", "secret": "demo-retired-secret-93", "allowed_event_types": ["vehicle.telemetry"]},
+    {"principal_id": "ops-admin", "kind": "operator", "secret": "demo-admin-secret-93", "allowed_event_types": []}
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "run_started": "2026-12-26T03:11:23.915161+00:00",
+  "phases": {
+    "ingest_and_index": {
+      "events": 60,
+      "gate_ack_ms": {
+        "p50": 2.204,
+        "p95": 3.71,
+        "max": 6.438
+      },
+      "event_to_searchable_ms": {
+        "p50": 273.051,
+        "p95": 280.412,
+        "max": 281.327,
+        "measured": 60
+      },
+      "consumer_lag": {
+        "max_backlog_entries": 26,
+        "drain_seconds_after_last_ack": 0.126
+      },
+      "batch_refresh_60s_simulated": {
+        "note": "same arrival times, next 60 s batch boundary",
+        "mean_delay_s": 35.97,
+        "p95_delay_s": 36.027
+      }
+    },
+    "duplicates": {
+      "duplicates_sent": 20,
+      "duplicates_absorbed": 20,
+      "projection_versions_changed": 0,
+      "duplicate_rate_of_publishes": 0.25
+    },
+    "late_correction_malformed": {
+      "late_events_effect": [
+        "late_rejected"
+      ],
+      "correction_propagation_ms": 197.35,
+      "malformed_reason_codes": [
+        "INVALID_TIMESTAMP",
+        "gate:NOT_AUTHORIZED_EVENT_TYPE"
+      ]
+    },
+    "groundedness": {
+      "queries": 12,
+      "answers_with_verified_citations": 12,
+      "withheld_no_verifiable_citation": 0,
+      "evidence_supports_expected_keywords": 12,
+      "support_rate": 1.0,
+      "query_latency_ms": {
+        "p50": 5.35,
+        "p95": 7.23
+      },
+      "rows": [
+        {
+          "id": "EQ-01",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-02",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-03",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-04",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-05",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": [
+            "STALE_EVIDENCE",
+            "STALE_EVIDENCE",
+            "STALE_EVIDENCE"
+          ]
+        },
+        {
+          "id": "EQ-06",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-07",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-08",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-09",
+          "answered": true,
+          "citations": 1,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-10",
+          "answered": true,
+          "citations": 1,
+          "keywords_in_cited_evidence": true,
+          "warnings": []
+        },
+        {
+          "id": "EQ-11",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": [
+            "INJECTION_QUARANTINED"
+          ]
+        },
+        {
+          "id": "EQ-12",
+          "answered": true,
+          "citations": 2,
+          "keywords_in_cited_evidence": true,
+          "warnings": [
+            "STALE_EVIDENCE"
+          ]
+        }
+      ],
+      "note": "Keyword proxy: expected keywords must appear in the cited excerpts. It is not a human or LLM judge."
+    },
+    "index_lag": {
+      "index_pending_events": 10,
+      "partial_result": true,
+      "index_status": "lagging",
+      "index_catch_up_seconds": 0.251
+    },
+    "broker_recovery": {
+      "events_published_while_processor_down": 30,
+      "backlog_while_down": 30,
+      "recovery_seconds_to_zero_backlog": 2.129,
+      "dead_letters_added_by_recovery": 0
+    },
+    "reconcile": {
+      "reconciled": true,
+      "live_entities": 185,
+      "replayed_entities": 185,
+      "events_replayed": 427
+    }
+  },
+  "run_finished": "2026-12-26T03:11:29.294635+00:00"
+}

@@ -1,0 +1,152 @@
+# Chapter 93 - City Transit Streaming Event Intelligence. One command: `docker compose up --build`
+#
+# Services:
+#   postgres   PostgreSQL 17 + pgvector. Also hosts the durable event log (stream.event_log). No Kafka (see ADR-001).
+#   migrate    one-shot: schema + demo principals
+#   control    control service (identity, schema registry, stream policy, replay)       http://localhost:8104/docs
+#   data       producer gate + query gateway (LangGraph answers)                        http://localhost:8105/docs
+#   processor  consumers: projector (validate, dedup, project) and indexer (vectors)
+#   frontend   React UI served by nginx                                                  http://localhost:8202
+#
+# Build the backend image once (migrate builds it; the other backend services reuse the tag).
+# Tests:  docker compose --profile test run --rm tests
+name: chapter93-streaming-events
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-transit}:${POSTGRES_PASSWORD:-transit}@postgres:5432/${POSTGRES_DB:-transit_events}
+  STREAM_SIGNING_KEY: ${STREAM_SIGNING_KEY:-change-me}
+  EMBEDDING_MODEL_ID: ${EMBEDDING_MODEL_ID:-local-hash-1536}
+  EMBEDDING_DIMENSIONS: "1536"
+  FF_AZURE_EMBEDDINGS_ENABLED: ${FF_AZURE_EMBEDDINGS_ENABLED:-false}
+  FF_AZURE_CHAT_ENABLED: ${FF_AZURE_CHAT_ENABLED:-false}
+  FF_INDEX_LAG_GUARD_ENABLED: ${FF_INDEX_LAG_GUARD_ENABLED:-true}
+  FF_BACKPRESSURE_ENABLED: ${FF_BACKPRESSURE_ENABLED:-true}
+  AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+  AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+  AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
+  AZURE_EMBEDDING_DEPLOYMENT: ${AZURE_EMBEDDING_DEPLOYMENT:-text-embedding-3-large}
+  AZURE_CHAT_DEPLOYMENT: ${AZURE_CHAT_DEPLOYMENT:-gpt-4o-mini}
+  TOKEN_TTL_SECONDS: ${TOKEN_TTL_SECONDS:-900}
+  BACKLOG_LIMIT: ${BACKLOG_LIMIT:-5000}
+  MAX_EVENT_BYTES: ${MAX_EVENT_BYTES:-65536}
+
+x-backend-image: &backend-image
+  image: chapter93-backend:latest
+  pull_policy: never
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-transit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-transit}
+      POSTGRES_DB: ${POSTGRES_DB:-transit_events}
+    ports:
+      - "5442:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-transit} -d ${POSTGRES_DB:-transit_events}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: ./backend
+    image: chapter93-backend:latest
+    command: ["python", "-m", "app.db.migrate"]
+    environment:
+      <<: *backend-env
+      PRINCIPALS_PATH: /app/data/fixtures/principals.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  control:
+    <<: *backend-image
+    command: ["uvicorn", "app.control_plane.api:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: control
+    ports:
+      - "8104:8001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=2)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  data:
+    <<: *backend-image
+    command: ["uvicorn", "app.data_plane.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: data
+      INGEST_REFERENCES_ON_START: ${INGEST_REFERENCES_ON_START:-true}
+      REFERENCE_CORPUS_PATH: /app/data/fixtures/transit_reference.json
+    ports:
+      - "8105:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  processor:
+    <<: *backend-image
+    command: ["python", "-m", "app.streaming.processor"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: processor
+      PROCESSOR_POLL_SECONDS: ${PROCESSOR_POLL_SECONDS:-0.2}
+      INDEX_MAX_RETRIES: ${INDEX_MAX_RETRIES:-3}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.streaming.processor", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "8202:80"
+    depends_on:
+      control:
+        condition: service_healthy
+      data:
+        condition: service_healthy
+
+  # Test runner. Unit tests always; live end-to-end tests run because LIVE_STACK=1 and the stack is up.
+  tests:
+    <<: *backend-image
+    profiles: ["test"]
+    command: ["pytest", "-q"]
+    environment:
+      <<: *backend-env
+      CONTROL_URL: http://control:8001
+      DATA_URL: http://data:8000
+      LIVE_STACK: "1"
+    depends_on:
+      control:
+        condition: service_healthy
+      data:
+        condition: service_healthy
+      processor:
+        condition: service_healthy
+
+volumes:
+  pgdata:
